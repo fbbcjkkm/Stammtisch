@@ -74,7 +74,7 @@ function logCard(){var L=S.log||[],h=secH('log','🕑 Änderungsprotokoll')+'<di
  L.slice(0,60).forEach(function(e){h+='<div class="r"><span>'+esc(e.a)+'<br><span class="mu">'+esc(e.w)+' · '+fdt(e.t)+'</span></span></div>'});
  if(L.length>60)h+='<p class="mu">… und '+(L.length-60)+' ältere Einträge</p>';
  return h+'</div></div>'}
-var OPEN={att:true,game:false,end:false,log:false};
+var OPEN={att:true,game:false,end:false,log:false,hist:false};
 function tg(k){OPEN[k]=!OPEN[k];render()}
 function secH(k,t){return '<div class="sec sec-'+k+'" onclick="tg(\''+k+'\')">'+t+'<span class="chev">'+(OPEN[k]?'▾':'▸')+'</span></div>'}
 function gst(d){return (S.guests||{})[d]||[]}
@@ -114,7 +114,7 @@ function addS(){if(lk())return;var a=num($('sa').value),t=$('stx').value.trim();
 function delS(i){if(lk())return;var s0=S.sp.filter(function(s){return s.i==i})[0];S.sp=S.sp.filter(function(s){return s.i!=i});lg('Sonderstrafe gelöscht: '+(s0?s0.p+' '+eur(s0.a):'')+' ('+fd(D)+')');sv()}
 function fd(d){return d.split('-').reverse().join('.')}
 function evCost(d){var t=0;S.people.forEach(function(p){t+=FEE[st(d,p)]||0});S.games.forEach(function(g){if(g.d==d)t+=g.n*S.rd});S.sp.forEach(function(s){if(s.d==d)t+=s.a});return t}
-function vVerlauf(){return vVerlauf0()+logCard()}
+function vVerlauf(){return '<h1>Verlauf</h1>'+secH('hist','📖 Vergangene Abende')+'<div class="sb'+(OPEN.hist?'':' hid')+'">'+vVerlauf0().replace('<h1>Verlauf</h1>','')+'</div>'+logCard()}
 function vVerlauf0(){var ds={},h='<h1>Verlauf</h1>';for(var d in S.ev)ds[d]=1;for(var e in (S.guests||{}))ds[e]=1;S.games.forEach(function(g){ds[g.d]=1});S.sp.forEach(function(s){ds[s.d]=1});var l=Object.keys(ds).sort().reverse();if(!l.length)return h+'<div class="c mu">Noch keine Abende.</div>';
  l.forEach(function(d){var gl=function(v){return S.people.filter(function(p){return st(d,p)==v}).join(', ')||'–'};
   h+='<div class="c"><div class="r"><b>'+fd(d)+(S.closed[d]?' 🔒':'')+'</b><span>'+eur(evCost(d))+'</span></div><p class="mu">Da: '+gl('p')+'<br>Absage: '+gl('e')+'<br>Fehlt: '+gl('n')+(gst(d).length?'<br>Gäste: '+gst(d).join(', '):'')+'</p>';
