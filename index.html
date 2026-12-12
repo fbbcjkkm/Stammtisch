@@ -37,6 +37,11 @@ nav button span{font-size:20px;line-height:1.1}nav .on{background:var(--ac);colo
 .sec-game{border-left-color:var(--wa)}.sec-game .chev{background:var(--wa);color:#fff}
 .sec-log{border-left-color:var(--mu)}.sec-log .chev{background:var(--mu);color:var(--card)}
 .sb>.c:first-child{margin-top:10px}
+.br{display:grid;grid-template-columns:76px 1fr auto;gap:10px;align-items:center;padding:6px 0;font-size:15px}
+.bar{height:10px;background:var(--inp);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px}
+.tt{display:flex;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln)}.tt:last-child{border:0}.ti{font-size:30px}
+.sec-sa{border-left-color:var(--ok)}.sec-sa .chev{background:var(--ok);color:#fff}
+.sec-sg{border-left-color:var(--wa)}.sec-sg .chev{background:var(--wa);color:#fff}
 </style></head><body>
 <div id="app"></div><nav id="nav"></nav>
 <script>
@@ -74,9 +79,12 @@ function logCard(){var L=S.log||[],h=secH('log','🕑 Änderungsprotokoll')+'<di
  L.slice(0,60).forEach(function(e){h+='<div class="r"><span>'+esc(e.a)+'<br><span class="mu">'+esc(e.w)+' · '+fdt(e.t)+'</span></span></div>'});
  if(L.length>60)h+='<p class="mu">… und '+(L.length-60)+' ältere Einträge</p>';
  return h+'</div></div>'}
-var OPEN={att:true,game:false,end:false,log:false,hist:false};
+var OPEN={att:true,game:false,end:false,log:false,hist:false,sa:true,sg:true,sf:true,sk:true};
 function tg(k){OPEN[k]=!OPEN[k];render()}
 function secH(k,t){return '<div class="sec sec-'+k+'" onclick="tg(\''+k+'\')">'+t+'<span class="chev">'+(OPEN[k]?'▾':'▸')+'</span></div>'}
+function gr(g){return g.r!=null?g.r:S.rd}
+function gamt(g){return g.n*gr(g)}
+function gk(g){return g.k=='d'?'Dietrich':'Würfeln'}
 function gst(d){return (S.guests||{})[d]||[]}
 function allG(){var m={};for(var d in (S.guests||{}))S.guests[d].forEach(function(n){m[n]=1});S.games.forEach(function(g){if(g.gs)m[g.l]=1});return Object.keys(m).sort(function(a,b){return a.localeCompare(b,'de')})}
 function accts(){return S.people.concat(allG().filter(function(n){return S.people.indexOf(n)<0&&(fees(n)>0||paid(n)>0)}))}
@@ -93,35 +101,106 @@ function delGuest(k){if(lk())return;var n=gst(D)[k];if(S.games.some(function(g){
 function npres(d){return S.people.filter(function(p){return st(d,p)=='p'}).length+gst(d).length}
 function closeEv(){S.people.forEach(function(p){if(st(D,p)=='o'){S.ev[D]=S.ev[D]||{};S.ev[D][p]='n'}});S.closed[D]=true;lg('Abend '+fd(D)+' abgeschlossen');T='verlauf';sv()}function reopenEv(){delete S.closed[D];lg('Abend '+fd(D)+' wieder geöffnet');sv()}
 function fees(p){var t=0;for(var d in S.ev){var s=S.ev[d][p];if(s)t+=FEE[s]||0}
- S.games.forEach(function(g){if(g.l==p)t+=g.n*S.rd});S.sp.forEach(function(s){if(s.p==p)t+=s.a});return t}
+ S.games.forEach(function(g){if(g.l==p)t+=gamt(g)});S.sp.forEach(function(s){if(s.p==p)t+=s.a});return t}
 function paid(p){return S.pay.filter(function(q){return q.p==p&&q.k=='kasse'}).reduce(function(a,q){return a+q.a},0)}
 function num(s){return parseFloat(String(s).replace(',','.'))}
 function opts(sel){return S.people.map(function(p){return '<option'+(p==sel?' selected':'')+'>'+p+'</option>'}).join('')}
-function nav(){var t=[['abend','🍻','Abend'],['konto','💶','Konten'],['verlauf','📖','Verlauf'],['kasse','🏦','Kasse'],['team','👥','Team']];
+function nav(){var t=[['abend','🍻','Abend'],['konto','💶','Konten'],['verlauf','📖','Verlauf'],['stat','📊','Statistik'],['kasse','🏦','Kasse'],['team','👥','Team']];
  $('nav').innerHTML=t.map(function(a){return '<button class="'+(T==a[0]?'on':'')+'" onclick="T=\''+a[0]+'\';render()"><span>'+a[1]+'</span>'+a[2]+'</button>'}).join('')}
 function vAbend(){var h='<h1>Stammtisch <span class="mu" style="font-size:13px">'+DBS+'</span></h1><div class="c"><input type="date" value="'+D+'" onchange="D=this.value;render()"> <span class="mu">'+npres(D)+' anwesend'+(S.closed[D]?' · 🔒 abgeschlossen':'')+'</span></div>'+secH('att','👥 Anwesenheit')+'<div class="sb'+(OPEN.att?'':' hid')+'"><div class="c c-att"><h2>Check-in</h2>';
  S.people.forEach(function(p){var s=st(D,p);function b(v,l){return '<button class="sm st-'+v+' '+(s==v?'on':'')+'" onclick="setSt(\''+p+'\',\''+v+'\')">'+l+'</button>'}
   h+='<div class="r"><b>'+p+'</b><span style="display:flex;gap:5px;flex-wrap:wrap">'+b('p','Da')+b('e','Absage')+b('n','Fehlt')+'</span></div>'});
  h+='<p class="mu">Da 5 € · Absage 10 € · ohne Absage 20 €. Nachträglich änderbar.</p></div>';h+=guestCard()+'</div>';
- h+=''+secH('game','🎲 Spiele &amp; Strafen')+'<div class="sb'+(OPEN.game?'':' hid')+'"><div class="c c-game"><h2>Spielrunde</h2><div class="row2"><select id="gl">'+opts()+gopts()+'</select><input id="gn" type="number" min="1" value="'+npres(D)+'"></div><div class="row2"><button onclick="addG()">Verlierer eintragen ('+eur(S.rd)+' pro Spieler)</button></div>';
- S.games.filter(function(g){return g.d==D}).forEach(function(g,k){h+='<div class="r"><span><b>'+(k+1)+'.</b> '+g.l+(g.gs?' (Gast)':'')+' <span class="mu">('+g.n+' Spieler)</span></span><span>'+eur(g.n*S.rd)+' <button class="sm" onclick="delG('+g.i+')">✕</button></span></div>'});
+ h+=''+secH('game','🎲 Spiele &amp; Strafen')+'<div class="sb'+(OPEN.game?'':' hid')+'"><div class="c c-game"><h2>Spielrunde</h2><div class="row2"><select id="gl">'+opts()+gopts()+'</select><input id="gn" type="number" min="1" value="'+npres(D)+'"></div><div class="row2"><button onclick="addG(\'w\')">🎲 Würfeln<br>'+eur(S.rd)+'</button><button onclick="addG(\'d\')">🃏 Dietrich<br>'+eur(S.rd2||2)+'</button></div><p class="mu" style="margin:8px 0 0">Verlierer und Spielerzahl wählen, dann die Spielart antippen (Strafe pro Spieler).</p>';
+ S.games.filter(function(g){return g.d==D}).forEach(function(g,k){h+='<div class="r"><span><b>'+(k+1)+'.</b> '+g.l+(g.gs?' (Gast)':'')+' <span class="mu">('+gk(g)+', '+g.n+' Spieler)</span></span><span>'+eur(gamt(g))+' <button class="sm" onclick="delG('+g.i+')">✕</button></span></div>'});
  h+='</div><div class="c c-game"><h2>Sonderstrafe</h2><div class="row2"><select id="sp">'+opts()+gopts()+'</select><input id="sa" placeholder="Betrag €" inputmode="decimal"></div><div class="row2"><input id="stx" placeholder="Grund (Pflicht)"></div><div class="row2"><button onclick="addS()">Eintragen</button></div>';
  S.sp.filter(function(s){return s.d==D}).forEach(function(s){h+='<div class="r"><span>'+s.p+' <span class="mu">'+s.t+'</span></span><span>'+eur(s.a)+' <button class="sm" onclick="delS('+s.i+')">✕</button></span></div>'});
  h+='</div></div>'+secH('end','✅ Abschluss')+'<div class="sb'+(OPEN.end?'':' hid')+'"><div class="c">'+(S.closed[D]?'<button style="width:100%" onclick="reopenEv()">Abend wieder öffnen</button>':'<button class="on" style="width:100%" onclick="closeEv()">Abend abschließen &amp; speichern</button><p class="mu">Offene Personen gelten als „ohne Absage“ (20 €). Danach ist der Abend im Verlauf gespeichert.</p>')+'</div></div>';return h}
-function addG(){if(lk())return;var o=$('gl').options[$('gl').selectedIndex];S.games.push({i:Date.now(),d:D,l:o.value,gs:o.getAttribute('data-g')=='1',n:parseInt($('gn').value)||1});var n0=parseInt($('gn').value)||1;lg('Spielrunde: Verlierer '+o.value+' ('+n0+' Spieler, '+eur(n0*S.rd)+') am '+fd(D));sv()}
+function addG(k){if(lk())return;k=k=='d'?'d':'w';var o=$('gl').options[$('gl').selectedIndex],n0=parseInt($('gn').value)||1,r=k=='d'?(S.rd2||2):S.rd;S.games.push({i:Date.now(),d:D,l:o.value,gs:o.getAttribute('data-g')=='1',k:k,r:r,n:n0});lg((k=='d'?'Dietrich':'Würfeln')+': Verlierer '+o.value+' ('+n0+' Spieler, '+eur(n0*r)+') am '+fd(D));sv()}
 function delG(i){if(lk())return;var g0=S.games.filter(function(g){return g.i==i})[0];S.games=S.games.filter(function(g){return g.i!=i});lg('Spielrunde gelöscht: '+(g0?g0.l:'')+' ('+fd(D)+')');sv()}
 function addS(){if(lk())return;var a=num($('sa').value),t=$('stx').value.trim();if(!(a>0)||!t){alert('Betrag und Grund sind Pflicht.');return}S.sp.push({i:Date.now(),d:D,p:$('sp').value,a:a,t:t});lg('Sonderstrafe '+$('sp').value+' '+eur(a)+': '+t+' ('+fd(D)+')');sv()}
 function delS(i){if(lk())return;var s0=S.sp.filter(function(s){return s.i==i})[0];S.sp=S.sp.filter(function(s){return s.i!=i});lg('Sonderstrafe gelöscht: '+(s0?s0.p+' '+eur(s0.a):'')+' ('+fd(D)+')');sv()}
 function fd(d){return d.split('-').reverse().join('.')}
-function evCost(d){var t=0;S.people.forEach(function(p){t+=FEE[st(d,p)]||0});S.games.forEach(function(g){if(g.d==d)t+=g.n*S.rd});S.sp.forEach(function(s){if(s.d==d)t+=s.a});return t}
+function evCost(d){var t=0;S.people.forEach(function(p){t+=FEE[st(d,p)]||0});S.games.forEach(function(g){if(g.d==d)t+=gamt(g)});S.sp.forEach(function(s){if(s.d==d)t+=s.a});return t}
 function vVerlauf(){return '<h1>Verlauf</h1>'+secH('hist','📖 Vergangene Abende')+'<div class="sb'+(OPEN.hist?'':' hid')+'">'+vVerlauf0().replace('<h1>Verlauf</h1>','')+'</div>'+logCard()}
 function vVerlauf0(){var ds={},h='<h1>Verlauf</h1>';for(var d in S.ev)ds[d]=1;for(var e in (S.guests||{}))ds[e]=1;S.games.forEach(function(g){ds[g.d]=1});S.sp.forEach(function(s){ds[s.d]=1});var l=Object.keys(ds).sort().reverse();if(!l.length)return h+'<div class="c mu">Noch keine Abende.</div>';
  l.forEach(function(d){var gl=function(v){return S.people.filter(function(p){return st(d,p)==v}).join(', ')||'–'};
   h+='<div class="c"><div class="r"><b>'+fd(d)+(S.closed[d]?' 🔒':'')+'</b><span>'+eur(evCost(d))+'</span></div><p class="mu">Da: '+gl('p')+'<br>Absage: '+gl('e')+'<br>Fehlt: '+gl('n')+(gst(d).length?'<br>Gäste: '+gst(d).join(', '):'')+'</p>';
   var gs=S.games.filter(function(x){return x.d==d}),ss=S.sp.filter(function(x){return x.d==d});
-  if(gs.length)h+='<p class="mu">Spielrunden:<br>'+gs.map(function(x,k){return (k+1)+'. '+x.l+(x.gs?' (Gast)':'')+' ('+x.n+' Spieler, '+eur(x.n*S.rd)+')'}).join('<br>')+'</p>';
+  if(gs.length)h+='<p class="mu">Spielrunden:<br>'+gs.map(function(x,k){return (k+1)+'. '+x.l+(x.gs?' (Gast)':'')+' ('+gk(x)+', '+x.n+' Spieler, '+eur(gamt(x))+')'}).join('<br>')+'</p>';
   if(ss.length)h+='<p class="mu">Sonderstrafen: '+ss.map(function(x){return x.p+' '+eur(x.a)+' – '+x.t}).join('; ')+'</p>';
   h+='<div class="row2"><button onclick="D=\''+d+'\';T=\'abend\';render()">Ansehen / Bearbeiten</button><button class="danger" onclick="delEv(\''+d+'\')">Abend löschen</button></div></div>'});
+ return h}
+var STAT_F='all';
+function setSF(v){STAT_F=v;render()}
+function statEvs(){var all=Object.keys(S.closed||{}).filter(function(d){return S.closed[d]}).sort();
+ if(STAT_F=='year'){var y=String(new Date().getFullYear());all=all.filter(function(d){return d.slice(0,4)==y})}
+ else if(STAT_F=='l10'){all=all.slice(-10)}
+ return all}
+function stt(p,evs){var o={fee:0,p:0,e:0,n:0,t:0,cur:0,best:0,l:0,lsum:0,sp:0,spn:0,top:0},run=0;
+ evs.forEach(function(d){var s=(S.ev[d]||{})[p];if(s!='p'&&s!='e'&&s!='n')return;o.t++;o.fee+=FEE[s]||0;
+  if(s=='p'){o.p++;run++;if(run>o.best)o.best=run}else{run=0;if(s=='e')o.e++;else o.n++}});
+ o.cur=run;
+ S.games.forEach(function(g){if(g.l==p&&!g.gs&&evs.indexOf(g.d)>=0){o.l++;o.lsum+=gamt(g)}});
+ S.sp.forEach(function(x){if(x.p==p&&evs.indexOf(x.d)>=0){o.sp+=x.a;o.spn++}});
+ evs.forEach(function(d){var m={},mx=0;S.games.forEach(function(g){if(g.d==d&&!g.gs){m[g.l]=(m[g.l]||0)+1;if(m[g.l]>mx)mx=m[g.l]}});if(mx>0&&m[p]==mx)o.top++});
+ return o}
+function bars(rows,col,max,w,ns){rows=ns?rows.slice():rows.slice().sort(function(a,b){return b.v-a.v});
+ if(!rows.length)return '<p class="mu">Noch keine Daten.</p>';var mx=max||rows[0].v||1;
+ return rows.map(function(r){return '<div class="br"'+(w?' style="grid-template-columns:'+w+'px 1fr auto"':'')+'><span>'+esc(r.n)+'</span><div class="bar"><i style="width:'+Math.max(4,Math.round(r.v/mx*100))+'%;background:'+col+'"></i></div><b>'+r.t+'</b></div>'}).join('')}
+function f1(x){return (Math.round(x*10)/10).toFixed(1).replace('.',',')}
+function topOf(T,fn,min){var mx=-1;T.forEach(function(t){var v=fn(t);if(v>mx)mx=v});if(mx<min)return null;return {v:mx,n:T.filter(function(t){return fn(t)==mx}).map(function(t){return t.p}).join(', ')}}
+function vMoney(evs,T){var cat={a:0,e:0,n:0,w:0,d:0,s:0},per=[];
+ evs.forEach(function(d){S.people.forEach(function(p){var s=(S.ev[d]||{})[p];if(s=='p')cat.a+=FEE.p;else if(s=='e')cat.e+=FEE.e;else if(s=='n')cat.n+=FEE.n});per.push({d:d,c:evCost(d)})});
+ S.games.forEach(function(g){if(evs.indexOf(g.d)>=0){if(g.k=='d')cat.d+=gamt(g);else cat.w+=gamt(g)}});S.sp.forEach(function(x){if(evs.indexOf(x.d)>=0)cat.s+=x.a});
+ var tot=cat.a+cat.e+cat.n+cat.w+cat.d+cat.s,A=accts(),ft=0,pt=0;A.forEach(function(p){ft+=fees(p);pt+=paid(p)});
+ var h=secH('sk','💶 Geld &amp; Kasse')+'<div class="sb'+(OPEN.sk?'':' hid')+'"><div class="c"><h2>Angefallen im Zeitraum</h2><div class="big">'+eur(tot)+'</div><p class="mu">Ø '+eur(tot/evs.length)+' pro Abend</p><p class="mu">Kasse insgesamt (alle Abende): <b>'+eur(pt)+'</b> bezahlt · <b>'+eur(ft-pt)+'</b> offen</p>';
+ h+='<h2 style="margin-top:18px">Woher das Geld kommt</h2>'+bars([['Anwesend',cat.a],['Absage',cat.e],['Ohne Absage',cat.n],['Würfeln',cat.w],['Dietrich',cat.d],['Sonderstrafen',cat.s]].filter(function(r){return r[1]>0}).map(function(r){return {n:r[0],v:r[1],t:eur(r[1])+' · '+Math.round(r[1]/tot*100)+' %'}}),'var(--ac)',0,104);
+ var pe=per.slice().sort(function(a,b){return b.c-a.c});
+ h+='<h2 style="margin-top:18px">Abende</h2><p class="mu" style="margin:0">Teuerster: <b>'+fd(pe[0].d)+'</b> · '+eur(pe[0].c)+'<br>Günstigster: <b>'+fd(pe[pe.length-1].d)+'</b> · '+eur(pe[pe.length-1].c)+'</p>';
+ var mo={};per.forEach(function(x){var k=x.d.slice(0,7);mo[k]=(mo[k]||0)+x.c});
+ h+='<h2 style="margin-top:18px">Pro Monat</h2>'+bars(Object.keys(mo).sort().map(function(k){var q=k.split('-');return {n:q[1]+'/'+q[0],v:mo[k],t:eur(mo[k])}}),'var(--ac)',0,0,true);
+ h+='<h2 style="margin-top:18px">Am meisten angefallen</h2>'+bars(T.map(function(t){var c=t.s.fee+t.s.lsum+t.s.sp;return {n:t.p,v:c,t:eur(c)+' · '+eur(t.s.t?c/t.s.t:0)+'/Abend'}}).filter(function(r){return r.v>0}),'var(--ac)');
+ h+='<h2 style="margin-top:18px">Noch offen (aktuell)</h2>'+bars(A.filter(function(p){return fees(p)-paid(p)>0.005}).map(function(p){return {n:p,v:fees(p)-paid(p),t:eur(fees(p)-paid(p))}}),'var(--bad)');
+ h+='<h2 style="margin-top:18px">Zahlungsmoral</h2><p class="mu" style="margin:0 0 4px">Anteil des Angefallenen, der schon bezahlt ist</p>'+bars(A.filter(function(p){return fees(p)>0}).map(function(p){var r=Math.max(0,Math.min(100,paid(p)/fees(p)*100));return {n:p,v:r,t:Math.round(r)+' %'}}),'var(--ok)',100);
+ var ms=null,mg=null;S.sp.forEach(function(x){if(evs.indexOf(x.d)>=0&&(!ms||x.a>ms.a))ms=x});S.games.forEach(function(g){if(evs.indexOf(g.d)>=0&&(!mg||gamt(g)>gamt(mg)))mg=g});
+ if(ms||mg){h+='<h2 style="margin-top:18px">Einzelposten</h2><p class="mu" style="margin:0">';if(ms)h+='Teuerste Sonderstrafe: <b>'+esc(ms.p)+'</b> '+eur(ms.a)+' – '+esc(ms.t)+' ('+fd(ms.d)+')';if(mg)h+=(ms?'<br>':'')+'Teuerste Spielrunde: <b>'+esc(mg.l)+'</b> '+eur(gamt(mg))+' ('+gk(mg)+', '+mg.n+' Spieler, '+fd(mg.d)+')';h+='</p>'}
+ var y=String(new Date().getFullYear()),ye=Object.keys(S.closed||{}).filter(function(d){return S.closed[d]&&d.slice(0,4)==y}),ys=0;ye.forEach(function(d){ys+=evCost(d)});
+ var wl=Math.floor((new Date(+y,11,31)-new Date())/(7*864e5));
+ if(ye.length>=3&&wl>0){var av=ys/ye.length;h+='<h2 style="margin-top:18px">Hochrechnung</h2><p class="mu" style="margin:0">Bei Ø '+eur(av)+' pro Abend kommen bis Jahresende (noch '+wl+' Abende) etwa <b>'+eur(ys+av*wl)+'</b> zusammen.</p>'}
+ return h+'</div></div>'}
+function vStat(){var evs=statEvs(),h='<h1>Statistik</h1><div class="c"><div class="row2">'+[['all','Gesamt'],['year','Dieses Jahr'],['l10','Letzte 10']].map(function(a){return '<button class="'+(STAT_F==a[0]?'on':'')+'" onclick="setSF(\''+a[0]+'\')">'+a[1]+'</button>'}).join('')+'</div><p class="mu" style="margin:10px 0 0">'+evs.length+' abgeschlossene Abende im Zeitraum</p></div>';
+ if(!evs.length)return h+'<div class="c"><p class="mu">Noch keine abgeschlossenen Abende. Schließe einen Abend ab, dann erscheint hier die Statistik.</p></div>';
+ var T=S.people.map(function(p){return {p:p,s:stt(p,evs)}}),R=function(fn,tx,keep){return T.filter(function(t){return keep?t.s.t>0:fn(t)>0}).map(function(t){return {n:t.p,v:fn(t),t:tx(t)}})};
+ h+=secH('sa','👥 Anwesenheit')+'<div class="sb'+(OPEN.sa?'':' hid')+'"><div class="c"><h2>Anwesenheitsquote</h2>'
+  +bars(R(function(t){return t.s.p/t.s.t*100},function(t){return t.s.p+'/'+t.s.t+' · '+Math.round(t.s.p/t.s.t*100)+' %'},1),'var(--ok)',100)
+  +'<h2 style="margin-top:18px">Fehlt ohne Absage</h2>'+bars(R(function(t){return t.s.n},function(t){return t.s.n+'×'}),'var(--bad)')
+  +'<h2 style="margin-top:18px">Fehlt mit Absage</h2>'+bars(R(function(t){return t.s.e},function(t){return t.s.e+'×'}),'var(--wa)')
+  +'<h2 style="margin-top:18px">Serien</h2>'+bars(R(function(t){return t.s.best},function(t){return 'aktuell '+t.s.cur+' · Bestwert '+t.s.best}),'var(--ok)')+'</div></div>';
+ h+=secH('sg','🎲 Spiele &amp; Strafen')+'<div class="sb'+(OPEN.sg?'':' hid')+'"><div class="c"><h2>Verlorene Runden</h2>'
+  +bars(R(function(t){return t.s.l},function(t){return t.s.l+' · '+eur(t.s.lsum)}),'var(--wa)')
+  +'<h2 style="margin-top:18px">Verlustquote pro Abend</h2>'+bars(T.filter(function(t){return t.s.p>0&&t.s.l>0}).map(function(t){return {n:t.p,v:t.s.l/t.s.p,t:f1(t.s.l/t.s.p)+' pro Abend'}}),'var(--wa)')
+  +'<h2 style="margin-top:18px">Abend-Verlierer</h2><p class="mu" style="margin:0 0 4px">Wie oft die meisten Runden eines Abends verloren</p>'+bars(R(function(t){return t.s.top},function(t){return t.s.top+'×'}),'var(--wa)')
+  +'<h2 style="margin-top:18px">Sonderstrafen</h2>'+bars(R(function(t){return t.s.sp},function(t){return eur(t.s.sp)+' ('+t.s.spn+'×)'}),'var(--bad)');
+ var gm={};S.games.forEach(function(g){if(g.gs&&evs.indexOf(g.d)>=0){gm[g.l]=gm[g.l]||{l:0,s:0};gm[g.l].l++;gm[g.l].s+=gamt(g)}});
+ var gr=Object.keys(gm).map(function(k){return {n:k,v:gm[k].l,t:gm[k].l+' · '+eur(gm[k].s)}});
+ if(gr.length)h+='<h2 style="margin-top:18px">Gäste: verlorene Runden</h2>'+bars(gr,'var(--wa)');
+ h+='</div></div>';
+ h+=vMoney(evs,T);
+ var q=[],add=function(i,t,r,tx){if(r)q.push('<div class="tt"><span class="ti">'+i+'</span><div><b>'+t+'</b><br><span class="mu">'+esc(r.n)+' · '+tx(r.v)+'</span></div></div>')};
+ add('🏆','Stammgast',topOf(T,function(t){return t.s.p},1),function(v){return v+'× dabei'});
+ add('🍺','Dauerverlierer',topOf(T,function(t){return t.s.l},1),function(v){return v+' Runden verloren'});
+ add('🪑','Schwänzer',topOf(T,function(t){return t.s.n},1),function(v){return v+'× ohne Absage gefehlt'});
+ add('🙏','Höflichster Fehler',topOf(T,function(t){return t.s.e},1),function(v){return v+'× mit Absage gefehlt'});
+ add('💸','Sonderstrafen-König',topOf(T,function(t){return t.s.sp},0.01),function(v){return eur(v)});
+ add('🔥','Serien-König',topOf(T,function(t){return t.s.best},2),function(v){return v+' Abende in Folge'});
+ add('💰','Großzahler',topOf(T,function(t){return t.s.fee+t.s.lsum+t.s.sp},0.01),function(v){return eur(v)+' angefallen'});
+ add('🧾','Schuldenkönig',topOf(T,function(t){return fees(t.p)-paid(t.p)},0.01),function(v){return eur(v)+' offen'});
+ var okp=T.filter(function(t){return fees(t.p)>0&&fees(t.p)-paid(t.p)<=0.005});
+ if(okp.length&&okp.length<T.length)q.push('<div class="tt"><span class="ti">✅</span><div><b>Zahlt immer pünktlich</b><br><span class="mu">'+esc(okp.map(function(t){return t.p}).join(', '))+' · nichts offen</span></div></div>');
+ var gl=T.filter(function(t){return t.s.p>=3});
+ if(gl.length>=2){var mn=Math.min.apply(null,gl.map(function(t){return t.s.l/t.s.p}));q.push('<div class="tt"><span class="ti">🛡️</span><div><b>Glückspilz</b><br><span class="mu">'+esc(gl.filter(function(t){return t.s.l/t.s.p==mn}).map(function(t){return t.p}).join(', '))+' · '+f1(mn)+' verlorene Runden pro Abend</span></div></div>')}
+ h+=secH('sf','🏅 Fun-Titel')+'<div class="sb'+(OPEN.sf?'':' hid')+'"><div class="c">'+(q.length?q.join(''):'<p class="mu">Noch zu wenige Daten für Titel.</p>')+'</div></div>';
  return h}
 function delEv(d){if(!confirm('Abend vom '+fd(d)+' komplett löschen? Check-ins, Spielrunden und Sonderstrafen dieses Abends werden entfernt.'))return;delete S.ev[d];delete S.closed[d];if(S.guests)delete S.guests[d];S.games=S.games.filter(function(g){return g.d!=d});S.sp=S.sp.filter(function(x){return x.d!=d});lg('Abend '+fd(d)+' gelöscht');sv()}
 function vKonto(){var h='<h1>Konten</h1><div class="c"><p class="mu" style="margin:0 0 6px">Betrag anpassen (z. B. für Teilzahlungen) und dann „Bezahlt“ tippen.</p>';
@@ -133,13 +212,13 @@ function vKasse(){var t=0,b=0;accts().forEach(function(p){t+=fees(p);b+=paid(p)}
 function vTeam(){var h='<h1>Team</h1><div class="c"><h2>Personen</h2>';
  S.people.forEach(function(p,i){h+='<div class="r"><span>'+p+'</span><button class="sm" onclick="rmP('+i+')">entfernen</button></div>'});
  h+='<div class="row2"><input id="np" placeholder="Neuer Name"><button onclick="addP()">Hinzufügen</button></div></div>';
- h+='<div class="c"><h2>Einstellungen</h2><div class="row2"><label>Runde pro Spieler €<input id="rd" value="'+String(S.rd).replace('.',',')+'"></label></div><div class="row2"><button onclick="setCfg()">Speichern</button></div></div>';
+ h+='<div class="c"><h2>Einstellungen</h2><div class="row2"><label>Würfeln pro Spieler €<input id="rd" value="'+String(S.rd).replace('.',',')+'"></label><label>Dietrich pro Spieler €<input id="rd2" value="'+String(S.rd2||2).replace('.',',')+'"></label></div><div class="row2"><button onclick="setCfg()">Speichern</button></div></div>';
  return h+'<div class="c"><h2>Dein Name</h2><div class="r"><span>'+esc(ME)+'</span><button class="sm" onclick="chMe()">ändern</button></div><p class="mu">Erscheint im Änderungsprotokoll.</p></div><div class="c"><h2>Daten</h2><p class="mu">Löscht alle Abende, Spielrunden, Sonderstrafen und Zahlungen. Die Personen bleiben.</p><div class="row2"><button class="danger" onclick="resetAll()">Alle Daten zurücksetzen</button></div></div>'}
 function addP(){var n=$('np').value.trim();if(n&&S.people.indexOf(n)<0){S.people.push(n);lg('Person '+n+' hinzugefügt');sv()}}
 function rmP(i){if(confirm('Wirklich entfernen? Bisherige Einträge bleiben erhalten.')){lg('Person '+S.people[i]+' entfernt');S.people.splice(i,1);sv()}}
-function setCfg(){var a=num($('rd').value);if(a>0){S.rd=a;lg('Einsatz pro Spieler: '+eur(a))}sv()}
+function setCfg(){S.games.forEach(function(g){if(g.r==null)g.r=S.rd});var a=num($('rd').value),b=num($('rd2').value);if(a>0&&a!=S.rd){S.rd=a;lg('Einsatz Würfeln pro Spieler: '+eur(a))}if(b>0&&b!=(S.rd2||2)){S.rd2=b;lg('Einsatz Dietrich pro Spieler: '+eur(b))}sv()}
 function unlock(){var b=$('pw').value;if(!b)return;window.fbLogin(b).catch(function(){alert('Falsches Passwort oder keine Verbindung.')})}
-function render(){if(!READY){$('nav').innerHTML='';$('app').innerHTML='<div id="lock"><p class="mu">Lädt …</p></div>';return}if(!LOGGED){$('nav').innerHTML='';$('app').innerHTML='<div id="lock"><h1>🍺 Stammtisch</h1><p class="mu">Bitte Gruppenpasswort eingeben</p><div class="row2"><input id="pw" type="password" placeholder="Passwort"><button class="on" onclick="unlock()">Öffnen</button></div></div>';return}if(!ME){$('nav').innerHTML='';$('app').innerHTML='<div id="lock"><h1>Wer bist du?</h1><p class="mu">Damit im Änderungsprotokoll steht, wer etwas geändert hat.</p>'+S.people.map(function(p){return '<button style="margin:5px;min-width:120px" onclick="setMe(\''+p+'\')">'+p+'</button>'}).join('')+'</div>';return}nav();var v={abend:vAbend,konto:vKonto,verlauf:vVerlauf,kasse:vKasse,team:vTeam}[T];$('app').innerHTML=v()}
+function render(){if(!READY){$('nav').innerHTML='';$('app').innerHTML='<div id="lock"><p class="mu">Lädt …</p></div>';return}if(!LOGGED){$('nav').innerHTML='';$('app').innerHTML='<div id="lock"><h1>🍺 Stammtisch</h1><p class="mu">Bitte Gruppenpasswort eingeben</p><div class="row2"><input id="pw" type="password" placeholder="Passwort"><button class="on" onclick="unlock()">Öffnen</button></div></div>';return}if(!ME){$('nav').innerHTML='';$('app').innerHTML='<div id="lock"><h1>Wer bist du?</h1><p class="mu">Damit im Änderungsprotokoll steht, wer etwas geändert hat.</p>'+S.people.map(function(p){return '<button style="margin:5px;min-width:120px" onclick="setMe(\''+p+'\')">'+p+'</button>'}).join('')+'</div>';return}nav();var v={abend:vAbend,konto:vKonto,verlauf:vVerlauf,stat:vStat,kasse:vKasse,team:vTeam}[T];$('app').innerHTML=v()}
 render();
 </script><script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
